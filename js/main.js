@@ -55,15 +55,15 @@ class MetaDeAhorro {
 // DATOS INICIALES: array de objetos creados con "new"
 // =====================================================
 const metasDeAhorro = [
-    new MetaDeAhorro(1, "Fondo de emergencia", 300000, 120000),
-    new MetaDeAhorro(2, "Curso de inglés", 90000, 45000),
-    new MetaDeAhorro(3, "Notebook", 800000, 0),
-    new MetaDeAhorro(4, "Vacaciones", 500000, 50000),
-    new MetaDeAhorro(5, "Bicicleta", 250000, 250000)
+    new MetaDeAhorro(1, "Dron DJI Mini 4 Pro", 1380000, 415000),
+    new MetaDeAhorro(2, "Parlantes JBL para eventos", 960000, 230000),
+    new MetaDeAhorro(3, "Monitor para programar", 310000, 98000),
+    new MetaDeAhorro(4, "Hosting y dominio", 147500, 60000),
+    new MetaDeAhorro(5, "Curso de ciberseguridad", 385000, 385000)
 ];
 
 let proximoId = metasDeAhorro.length + 1;
-let ahorroMensual = 15000;
+let ahorroMensual = 85000;
 let temporizadorMensaje; // para ocultar el mensaje de feedback después de unos segundos
 
 
@@ -97,8 +97,8 @@ const contenedorMetas = document.getElementById("contenedor-metas");
 // Da formato de pesos argentinos: 45000 -> $45.000
 const formatearPesos = (monto) => "$" + monto.toLocaleString("es-AR");
 
-// Deja la primera letra en mayúscula: "  auto " -> "Auto"
-const normalizarTexto = (texto) => texto.trim().charAt(0).toUpperCase() + texto.trim().slice(1).toLowerCase();
+// Saca los espacios de los costados y pone la primera letra en mayúscula: "  dron DJI " -> "Dron DJI"
+const normalizarTexto = (texto) => texto.trim().charAt(0).toUpperCase() + texto.trim().slice(1);
 
 // Escribe "1 mes" o "5 meses" según corresponda
 const textoMeses = (cantidad) => cantidad === 1 ? "1 mes" : cantidad + " meses";
@@ -106,7 +106,7 @@ const textoMeses = (cantidad) => cantidad === 1 ? "1 mes" : cantidad + " meses";
 // Evita que un texto escrito por el usuario se interprete como HTML
 const escaparHTML = (texto) => texto.replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-// Muestra un mensaje en pantalla (tipo: "exito" o "error") y lo oculta a los 3 segundos
+// Muestra un mensaje en pantalla (tipo: "exito", "aviso" o "error") y lo oculta a los 3 segundos
 function mostrarMensaje(texto, tipo) {
     mensaje.textContent = texto;
     mensaje.className = "mensaje " + tipo;
@@ -122,6 +122,11 @@ function resaltarMeta(id) {
     const tarjeta = document.querySelector(`.tarjeta[data-id="${id}"]`);
     if (tarjeta) {
         tarjeta.classList.add("resaltada");
+
+        // A los 2 segundos le sacamos el resaltado
+        setTimeout(() => {
+            tarjeta.classList.remove("resaltada");
+        }, 2000);
     }
 }
 
@@ -188,8 +193,17 @@ function renderizarMetas() {
     // Limpiamos el contenedor antes de volver a dibujar
     contenedorMetas.innerHTML = "";
 
+    // Si no hay nada para mostrar, avisamos en pantalla por qué
     if (metasVisibles.length === 0) {
-        contenedorMetas.innerHTML = `<p class="vacio">No hay metas para mostrar.</p>`;
+        const textoBuscado = inputBuscar.value.trim();
+
+        if (metasDeAhorro.length === 0) {
+            contenedorMetas.innerHTML = `<p class="vacio">Todavía no tenés metas. ¡Agregá la primera!</p>`;
+        } else if (textoBuscado !== "") {
+            contenedorMetas.innerHTML = `<p class="vacio">No se encontró ninguna meta con "${escaparHTML(textoBuscado)}".</p>`;
+        } else {
+            contenedorMetas.innerHTML = `<p class="vacio">No hay metas que cumplan ese filtro.</p>`;
+        }
         return;
     }
 
@@ -199,8 +213,8 @@ function renderizarMetas() {
         const esPrimera = metasDeAhorro[0] === meta;
 
         const detalle = cumplida
-            ? "🎉 ¡Meta cumplida!"
-            : `Te faltan ${formatearPesos(meta.calcularFaltante())} → ${textoMeses(meta.calcularMesesRestantes(ahorroMensual))}`;
+            ? "¡Meta cumplida!"
+            : `Te faltan ${formatearPesos(meta.calcularFaltante())} (unos ${textoMeses(meta.calcularMesesRestantes(ahorroMensual))})`;
 
         const zonaAporte = cumplida
             ? ""
@@ -293,7 +307,7 @@ function agregarMeta() {
 
     actualizarVista();
     resaltarMeta(nuevaMeta.id);
-    mostrarMensaje(`Meta "${nombre}" agregada ✅`, "exito");
+    mostrarMensaje(`Se agregó la meta "${nombre}".`, "exito");
 }
 
 // Suma dinero a una meta usando su método aportar()
@@ -311,7 +325,7 @@ function aportarAMeta(id, inputAporte) {
     resaltarMeta(id);
 
     if (meta.estaCumplida()) {
-        mostrarMensaje(`🎉 ¡Felicitaciones! Cumpliste la meta "${meta.nombre}".`, "exito");
+        mostrarMensaje(`¡Felicitaciones! Cumpliste la meta "${meta.nombre}".`, "exito");
     } else {
         mostrarMensaje(`Aportaste ${formatearPesos(monto)} a "${meta.nombre}". Llevás ${meta.calcularPorcentaje()}%.`, "exito");
     }
@@ -320,10 +334,16 @@ function aportarAMeta(id, inputAporte) {
 // Quita una meta del array usando su posición
 function eliminarMeta(id) {
     const indice = metasDeAhorro.findIndex((meta) => meta.id === id); // findIndex: posición en el array
+
+    // Si no la encuentra, findIndex devuelve -1 y no hacemos nada
+    if (indice === -1) {
+        return;
+    }
+
     const eliminada = metasDeAhorro.splice(indice, 1)[0];
 
     actualizarVista();
-    mostrarMensaje(`Se eliminó la meta "${eliminada.nombre}".`, "error");
+    mostrarMensaje(`Se eliminó la meta "${eliminada.nombre}" correctamente.`, "aviso");
 }
 
 
